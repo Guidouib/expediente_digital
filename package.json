@@ -1,0 +1,15 @@
+{
+  "name": "expediente-digital",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w @expediente/web",
+    "dev:api": "npm run start:dev -w @expediente/api",
+    "build": "npm run build -w @expediente/api && npm run build -w @expediente/web",
+    "db:up": "docker compose up -d postgres",
+    "db:migrate": "npm run prisma:migrate -w @expediente/api",
+    "db:seed": "npm run seed -w @expediente/api"
+  }
+}

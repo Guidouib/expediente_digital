@@ -1,0 +1,208 @@
+// Modelo relacional de Expediente Digital.
+// Convención: modelos en PascalCase (dominio), tablas en snake_case (@@map).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────── Enums ───────────────────────────────
+
+enum EstadoExpediente {
+  EN_TRAMITE
+  CONCLUIDO
+  OBSERVADO
+  ARCHIVADO
+}
+
+enum Especialidad {
+  CIVIL
+  PENAL
+  LABORAL
+  FAMILIA
+  CONSTITUCIONAL
+  CONTENCIOSO_ADMINISTRATIVO
+}
+
+enum EtapaProcesal {
+  POSTULATORIA
+  PROBATORIA
+  DECISORIA
+  IMPUGNATORIA
+  EJECUCION
+}
+
+enum TipoDocumento {
+  DNI
+  RUC
+  CE
+  PASAPORTE
+}
+
+enum RolProcesal {
+  DEMANDANTE
+  DEMANDADO
+  AGRAVIADO
+  IMPUTADO
+  MINISTERIO_PUBLICO
+  TERCERO_LEGITIMADO
+}
+
+enum TipoActuacion {
+  ESCRITO
+  DECRETO
+  RESOLUCION
+  AUDIENCIA
+  NOTIFICACION
+  SENTENCIA
+  OBSERVACION
+}
+
+enum RolMensajeIA {
+  USUARIO
+  ASISTENTE
+  SISTEMA
+}
+
+enum TipoConsultaIA {
+  RESUMEN
+  ANALISIS_DOCUMENTO
+  PREGUNTA_LIBRE
+}
+
+// ─────────────────────────────── Modelos ───────────────────────────────
+
+model Expediente {
+  id                   String           @id @db.Uuid
+  /// Formato oficial: 00221-2026-0-2101-JR-CI-01
+  codigo               String           @unique @db.VarChar(40)
+  anio                 Int              @db.SmallInt
+  especialidad         Especialidad
+  materia              String           @db.VarChar(160)
+  sumilla              String?          @db.Text
+  organoJurisdiccional String           @map("organo_jurisdiccional") @db.VarChar(160)
+  juez                 String?          @db.VarChar(120)
+  secretario           String?          @db.VarChar(120)
+  estado               EstadoExpediente @default(EN_TRAMITE)
+  etapaActual          EtapaProcesal    @default(POSTULATORIA) @map("etapa_actual")
+  fechaInicio          DateTime         @map("fecha_inicio") @db.Date
+  fechaConclusion      DateTime?        @map("fecha_conclusion") @db.Date
+  montoPretension      Decimal?         @map("monto_pretension") @db.Decimal(14, 2)
+  /// Bloqueo optimista para futuras actualizaciones del agregado.
+  version              Int              @default(1)
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+
+  actuaciones Actuacion[]
+  partes      ParteProcesal[]
+  anexos      Anexo[]
+  historialIA HistorialIA[]
+
+  @@index([anio, especialidad])
+  @@index([estado, fechaInicio(sort: Desc)])
+  @@map("expedientes")
+}
+
+model Actuacion {
+  id              String        @id @db.Uuid
+  expedienteId    String        @map("expediente_id") @db.Uuid
+  /// Correlativo dentro del expediente (1, 2, 3…).
+  numero          Int
+  tipo            TipoActuacion
+  etapa           EtapaProcesal
+  titulo          String        @db.VarChar(200)
+  descripcion     String        @db.Text
+  fecha           DateTime      @db.Timestamptz(3)
+  folios          Int?
+  esHito          Boolean       @default(false) @map("es_hito")
+  usuarioRegistro String?       @map("usuario_registro") @db.VarChar(80)
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  expediente Expediente @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+  anexos     Anexo[]
+
+  @@unique([expedienteId, numero])
+  @@index([expedienteId, fecha(sort: Desc)])
+  @@map("actuaciones")
+}
+
+model ParteProcesal {
+  id                 String        @id @db.Uuid
+  expedienteId       String        @map("expediente_id") @db.Uuid
+  rol                RolProcesal
+  tipoDocumento      TipoDocumento @map("tipo_documento")
+  numeroDocumento    String        @map("numero_documento") @db.VarChar(15)
+  nombreCompleto     String        @map("nombre_completo") @db.VarChar(200)
+  abogado            String?       @db.VarChar(160)
+  domicilioProcesal  String?       @map("domicilio_procesal") @db.VarChar(250)
+  casillaElectronica String?       @map("casilla_electronica") @db.VarChar(20)
+  createdAt          DateTime      @default(now()) @map("created_at")
+
+  expediente Expediente @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+
+  @@unique([expedienteId, tipoDocumento, numeroDocumento, rol])
+  /// Búsqueda de expedientes por DNI/RUC de cualquier parte.
+  @@index([numeroDocumento])
+  @@map("partes_procesales")
+}
+
+model Anexo {
+  id           String   @id @db.Uuid
+  expedienteId String   @map("expediente_id") @db.Uuid
+  actuacionId  String?  @map("actuacion_id") @db.Uuid
+  nombre       String   @db.VarChar(200)
+  mimeType     String   @map("mime_type") @db.VarChar(100)
+  tamanoBytes  Int      @map("tamano_bytes")
+  /// Clave en el object storage (S3/MinIO). El binario nunca vive en Postgres.
+  storageKey   String   @map("storage_key") @db.VarChar(300)
+  hashSha256   String   @map("hash_sha256") @db.Char(64)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  expediente Expediente @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+  actuacion  Actuacion? @relation(fields: [actuacionId], references: [id], onDelete: SetNull)
+
+  @@index([expedienteId])
+  @@index([actuacionId])
+  @@map("anexos")
+}
+
+model HistorialIA {
+  id            String         @id @default(uuid()) @db.Uuid
+  expedienteId  String         @map("expediente_id") @db.Uuid
+  /// Agrupa los mensajes de una conversación con JusticiaBot.
+  sesionId      String         @map("sesion_id") @db.Uuid
+  usuarioId     String?        @map("usuario_id") @db.VarChar(80)
+  rol           RolMensajeIA
+  tipoConsulta  TipoConsultaIA @map("tipo_consulta")
+  contenido     String         @db.Text
+  /// Anexo analizado (si aplica).
+  anexoId       String?        @map("anexo_id") @db.Uuid
+  modelo        String?        @db.VarChar(60)
+  tokensEntrada Int?           @map("tokens_entrada")
+  tokensSalida  Int?           @map("tokens_salida")
+  latenciaMs    Int?           @map("latencia_ms")
+  createdAt     DateTime       @default(now()) @map("created_at")
+
+  expediente Expediente @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+
+  @@index([expedienteId, sesionId, createdAt])
+  @@map("historial_ia")
+}
+
+/// Transactional Outbox: eventos de dominio persistidos en la misma transacción
+/// que el agregado. Un relay los publica a integraciones (búsqueda, notificaciones, IA).
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  aggregateId String    @map("aggregate_id") @db.Uuid
+  tipo        String    @db.VarChar(100)
+  payload     Json
+  ocurridoEn  DateTime  @map("ocurrido_en") @db.Timestamptz(3)
+  procesadoEn DateTime? @map("procesado_en") @db.Timestamptz(3)
+
+  @@index([procesadoEn, ocurridoEn])
+  @@map("outbox_events")
+}
