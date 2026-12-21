@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, type Prisma } from '@prisma/client';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
 type ActuacionSeed = Omit<Prisma.ActuacionCreateWithoutExpedienteInput, 'id' | 'numero'>;
 

@@ -5,9 +5,9 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// La URL de conexión vive en prisma.config.ts (CLI) y en el adaptador pg de PrismaService (runtime).
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 // ─────────────────────────────── Enums ───────────────────────────────

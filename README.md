@@ -52,13 +52,13 @@ React 19, Tailwind CSS v4). El frontend funciona solo, con datos simulados, o co
 
 | Capa | Tecnologías |
 |---|---|
-| Backend | NestJS 11, `@nestjs/cqrs`, Prisma 6, PostgreSQL 17, class-validator |
-| Frontend | Next.js 16 (App Router), React 19, Tailwind CSS v4, Framer Motion, lucide-react, pdf-lib |
+| Backend | NestJS 11, `@nestjs/cqrs`, Prisma 7 (adaptador `@prisma/adapter-pg`), PostgreSQL 17, class-validator |
+| Frontend | Next.js 16.5 (App Router), React 19, Tailwind CSS v4, Framer Motion, lucide-react, pdf-lib |
 | Infraestructura | Docker Compose (PostgreSQL), npm workspaces |
 
 ## Inicio rápido
 
-Requisitos: **Node.js ≥ 20.12** (la API usa `process.loadEnvFile`) y **Docker** para PostgreSQL.
+Requisitos: **Node.js 20.19+, 22.12+ o 24+** (exigido por Prisma 7) y **Docker** para PostgreSQL.
 
 ```bash
 npm install
@@ -81,6 +81,8 @@ echo NEXT_PUBLIC_API_URL=http://localhost:4000 > apps/web/.env.local
 npm run dev:web
 ```
 
+- Prisma 7 lee la URL de la base de datos desde `apps/api/prisma.config.ts`, que carga `apps/api/.env`.
+  Si el puerto 5432 ya está ocupado, cambia el puerto en `docker-compose.yml` y en `DATABASE_URL`.
 - Índices de texto libre: `apps/api/prisma/sql/001_busqueda_trigram.sql` no se aplica solo.
   Créalo como migración manual (`npx prisma migrate dev --create-only` y pega su contenido).
 - Anexos: la API sirve los binarios desde `ANEXOS_DIR` (por defecto `apps/api/storage/anexos`,
@@ -101,6 +103,7 @@ npm run dev:web
 ```
 apps/
 ├─ api/                                  NestJS · monolito modular DDD + CQRS ligero
+│  ├─ prisma.config.ts                   Configuración del CLI de Prisma 7 (URL, migraciones, seed)
 │  ├─ prisma/
 │  │  ├─ schema.prisma                   Expedientes, Actuaciones, PartesProcesales, Anexos, HistorialIA, Outbox
 │  │  ├─ sql/001_busqueda_trigram.sql    Índices pg_trgm para texto libre
