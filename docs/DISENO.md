@@ -4,8 +4,8 @@ Guía de clases Tailwind CSS v4. Las recetas viven en `apps/web/src/lib/ui.ts` (
 
 ## 1. Principios
 
-1. **Una superficie, un borde.** Todo bloque de contenido es una tarjeta blanca con `border-slate-200` y `shadow-sm` sobre fondo `bg-slate-50`. Sin vidrio, sin degradados en el contenido oficial.
-2. **El color significa algo.** Neutros para la estructura, azul institucional para acciones y navegación, verde/ámbar/azul/rojo solo para estados, índigo solo para la IA.
+1. **Una superficie, un borde.** Todo bloque de contenido es una tarjeta blanca con `border-slate-200` y `shadow-sm` sobre fondo `bg-slate-100`. Sin vidrio; los degradados se reservan para los banners de página y la cabecera del expediente.
+2. **El color significa algo.** Neutros para la estructura, verde esmeralda institucional (`sello`) para acciones y navegación, verde/ámbar/azul/rojo para estados, violeta/índigo solo para la IA.
 3. **Jerarquía por tamaño y peso, no por color.** Título → negro bold; subtítulo → `slate-500`; etiqueta → `text-xs slate-500`; dato → `text-sm font-semibold slate-900`.
 4. **Espacio generoso.** Gaps de 24 px (`gap-6`) entre bloques, 20–24 px (`p-5 sm:p-6`) dentro de tarjetas.
 
@@ -13,25 +13,25 @@ Guía de clases Tailwind CSS v4. Las recetas viven en `apps/web/src/lib/ui.ts` (
 
 | Rol | Token | Uso |
 |---|---|---|
-| Fondo de aplicación | `bg-slate-50` | `body` |
+| Fondo de aplicación | `bg-slate-100` | `body` |
 | Superficie | `bg-white` | tarjetas, tablas, sidebar, header |
 | Superficie hundida | `bg-slate-50` | detalle expandido, panel de filtros, pie de tarjeta |
 | Borde | `border-slate-200` (controles: `border-slate-300`) | |
 | Texto principal / secundario / terciario | `text-slate-900` / `text-slate-600` / `text-slate-500` | |
-| Primario (azul institucional) | `sello-700` `#1a419c` · hover `sello-800` · marca `sello-900` `#0e2a57` | botones, tab activa, enlaces, hitos |
+| Primario (esmeralda institucional) | `sello-700` `#047857` · hover `sello-800` · marca `sello-950` `#062c26` | botones, tab activa, enlaces, sidebar |
 | Primario suave | `bg-sello-50 text-sello-800` | ítem de navegación activo, chip activo |
-| IA (JusticiaBot) | `indigo-500 → violet-600` | solo asistente, botón Resumir |
+| IA (JusticiaBot) | `violet-600` · `indigo-*` | solo asistente y botones «Resumir» |
 
 ## 3. Estados del expediente
 
-Badge redondeado, fondo suave, texto oscuro, anillo sutil e icono (`<EstadoBadge>`):
+Badge redondeado, fondo suave, texto oscuro, anillo sutil e icono (`<EstadoBadge>`, valores en `ESTADO_META` de `lib/constants.ts`):
 
 | Estado | Clases | Icono |
 |---|---|---|
-| 🟢 En trámite | `bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-600/20` | `CircleDot` |
-| 🟡 Observado | `bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-600/25` | `AlertTriangle` |
-| 🔵 Concluido | `bg-sello-50 text-sello-800 ring-1 ring-inset ring-sello-600/20` | `CircleCheck` |
-| 🔴 Archivado | `bg-red-50 text-red-800 ring-1 ring-inset ring-red-600/20` | `Archive` |
+| 🟢 En trámite | `bg-emerald-100 text-emerald-900 ring-1 ring-inset ring-emerald-300` | `FileText` |
+| 🟡 Observado | `bg-amber-100 text-amber-900 ring-1 ring-inset ring-amber-300` | `AlertTriangle` |
+| 🔵 Concluido | `bg-blue-100 text-blue-900 ring-1 ring-inset ring-blue-300` | `CircleCheck` |
+| 🔴 Archivado | `bg-red-100 text-red-900 ring-1 ring-inset ring-red-300` | `Archive` |
 
 Base del badge: `inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold`.
 
@@ -76,8 +76,8 @@ Familias: IBM Plex Sans Condensed (solo títulos de página), Public Sans (texto
 
 ```
 ┌──────────┬────────────────────────────────────────────┐
-│ Sidebar  │ Header (h-16): ruta · Ir a un expediente ⌘K │
-│ 256/72px ├────────────────────────────────────────────┤
+│ Sidebar  │ Header (h-16): ruta · Buscar expediente ⌘K │
+│ 256/76px ├────────────────────────────────────────────┤
 │ colapsa- │ main max-w-7xl px-4 sm:px-6 lg:px-8 py-8   │
 │ ble      │  Título de página                          │
 │          │  Tarjetas…  (space-y-6)                    │
@@ -91,25 +91,25 @@ Familias: IBM Plex Sans Condensed (solo títulos de página), Public Sans (texto
 
 Rejilla de tres columnas `sm:grid-cols-[84px_40px_minmax(0,1fr)]`: fecha · nodo sobre el riel · tarjeta.
 
-* Riel: `w-0.5 bg-slate-200` atraviesa cada fila.
-* Nodo normal: `size-10 rounded-full border-2 border-slate-300 bg-white`.
-* Nodo hito: `border-sello-700 bg-sello-700 text-white ring-4 ring-sello-100`.
-* Nodo programado: `border-dashed border-sky-400 text-sky-600`.
+* Riel: `border-l-2 border-slate-300` atraviesa cada fila; en móvil la rejilla pasa a `grid-cols-[40px_minmax(0,1fr)]`.
+* Nodo: `size-10 rounded-full shadow-md ring-4 ring-white` con el color del tipo de actuación (sección 11).
+* Nodo hito: `bg-indigo-600 ring-indigo-100`; nodo de observación: `bg-amber-500`.
+* Nodo programado: `border-2 border-dashed border-amber-500 bg-amber-50 text-amber-600`.
 * Tarjeta: `rounded-lg border border-slate-200 bg-white shadow-sm`; abierta: `border-sello-300 ring-1 ring-sello-200`; el detalle se despliega en `bg-slate-50`.
 
 ## 9. JusticiaBot
 
-Drawer lateral `w-[440px]` con la utilidad `bot-surface` (micro-gradiente índigo + retícula de puntos), franja superior `from-indigo-500 via-violet-500 to-sky-400`, borde `border-indigo-100` y la etiqueta «Asistente IA». El índigo no aparece en ninguna otra parte de la interfaz.
+Drawer lateral `sm:w-[440px]` con la utilidad `bot-surface` (micro-gradiente índigo + retícula de puntos), cabecera `bg-slate-900` con `border-b-2 border-violet-500`, borde `border-violet-100` y la etiqueta «Asistente IA». El violeta/índigo solo aparece en el asistente y en los botones «Resumir».
 
-## 10. Capa de color (v2)
+## 10. Capa de color
 
 Para evitar una interfaz plana, los bloques se separan por contraste:
 
 | Bloque | Clases |
 |---|---|
 | Fondo de la app | `bg-slate-100` |
-| Sidebar | `bg-slate-900 text-slate-300` · ítem activo `bg-sello-600 text-white` · hover `hover:bg-white/10 hover:text-white` · iconos `group-hover:text-sello-300` |
-| Hero del expediente | `bg-linear-to-br from-sello-950 via-sello-900 to-blue-900 text-white` · subtítulo `text-sello-100/90` · eyebrow `text-sello-300` |
+| Sidebar | `bg-sello-950 text-slate-300` · ítem activo `bg-sello-600 text-white` · hover `hover:bg-white/10 hover:text-white` · iconos `group-hover:text-sello-300` |
+| Hero del expediente y banners | `bg-linear-to-br from-sello-950 via-sello-900 to-teal-800 text-white` · subtítulo `text-sello-100/90` · eyebrow `text-sello-300` |
 | Ficha técnica | celdas `bg-white` sobre `bg-slate-200` (`gap-px`), etiquetas `uppercase text-slate-500` |
 | Etapa procesal | barra `h-3`; completada `bg-sello-600`; en curso `bg-emerald-500 ring-4 ring-emerald-200` (observado: ámbar); pendiente `bg-slate-200 border border-slate-300` |
 | Días de proceso | `bg-blue-50/80 border-blue-200`, valor `text-blue-950` |
@@ -117,9 +117,9 @@ Para evitar una interfaz plana, los bloques se separan por contraste:
 | Documentos | `bg-emerald-50/80 border-emerald-200`, valor `text-emerald-950` |
 | Próxima diligencia | `bg-amber-50/80 border-amber-200`, valor `text-amber-950` |
 | Interoperabilidad | `bg-slate-200/60 border-slate-300/70`; pestañas sobre `bg-slate-300/60`, activa `bg-white shadow-md` |
-| JusticiaBot | botón `bg-violet-600 hover:bg-violet-500`; encabezado del drawer `bg-linear-to-r from-indigo-950 via-violet-900 to-indigo-900 text-white` |
+| JusticiaBot | botón `bg-violet-600 hover:bg-violet-500`; encabezado del drawer `bg-slate-900 border-b-2 border-violet-500 text-white` |
 
-## 11. Codificación semántica (v3)
+## 11. Codificación semántica
 
 | Significado | Badge | Nodo en la cronología | Tarjeta |
 |---|---|---|---|
@@ -128,16 +128,16 @@ Para evitar una interfaz plana, los bloques se separan por contraste:
 | 📄 Escrito / trámite regular | `bg-slate-100 text-slate-800 border-slate-300` (notificación: `bg-emerald-50`, decreto: `bg-blue-50`) | `bg-slate-800` / `bg-blue-600` / `bg-emerald-600` | blanca |
 | 📅 Programada | `bg-amber-100 text-amber-900` | borde punteado `border-amber-500` | punteada `border-amber-300 bg-amber-50/60` |
 
-* Estados: En trámite `bg-blue-100 text-blue-900 ring-blue-300` · Observado ámbar · **Concluido `bg-emerald-100 text-emerald-900 ring-emerald-300`** · Archivado rojo.
+* Estados: ver la sección 3 (En trámite verde · Observado ámbar · Concluido azul · Archivado rojo).
 * Riel: `border-l-2 border-slate-300`; encabezado de mes `bg-slate-900 text-white`.
 * Ver / Descargar: `border border-slate-300 bg-white text-slate-700 hover:bg-slate-100`. Resumir: `bg-violet-100 text-violet-800 border-violet-300 hover:bg-violet-200`. PDF: `text-red-600`.
 * Partes: persona natural `bg-blue-100 text-blue-700` (UserRound), persona jurídica `bg-emerald-100 text-emerald-700` (Building2). Anexos: `bg-orange-100 text-orange-600`.
 * JusticiaBot: botón `bg-violet-600`; cabecera `bg-slate-900` con línea `border-violet-500`.
 
-## 12. Tema esmeralda institucional (v4)
+## 12. Tema esmeralda institucional
 
 * La escala `sello` pasa a esmeralda (`sello-700` = `#047857`, `sello-950` = `#062c26`). Sidebar `bg-sello-950`, banners `from-sello-950 via-sello-900 to-teal-800`, acciones principales `bg-sello-700` / Buscar `bg-emerald-700 hover:bg-emerald-800`.
-* Estados: En trámite verde · Observado ámbar · Concluido azul · Archivado rosa/rojo.
+* Estados: En trámite verde · Observado ámbar · Concluido azul · Archivado rojo.
 * Cabecera: búsqueda global `Ctrl K`, notificaciones con contador `bg-red-500`, menú de perfil.
 * Resultados: barra con contador, «Ordenar por», alternador Lista/Grilla; acciones `Ver` (`bg-sello-700`) + menú `⋯` (vista rápida, abrir en otra pestaña, copiar número); paginación numerada.
 

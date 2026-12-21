@@ -2,6 +2,10 @@ node_modules/
 .next/
 dist/
 .env
+.env.local
 *.tsbuildinfo
 next-env.d.ts
-storage/
+# Binarios de anexos en desarrollo (ANEXOS_DIR). Ruta anclada: no debe ignorar
+# el código de src/**/infrastructure/storage/.
+/storage/
+/apps/api/storage/

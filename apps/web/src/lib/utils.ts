@@ -10,7 +10,10 @@ const TZ = 'America/Lima';
 export function formatFecha(iso: string, opts: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }): string {
   // Node y los navegadores usan espacios distintos (U+202F, U+00A0) antes de "a. m.";
   // se normalizan para que el HTML del servidor coincida con el del cliente al hidratar.
-  return new Intl.DateTimeFormat('es-PE', { timeZone: TZ, ...opts }).format(new Date(iso)).replace(/[  ]/g, ' ');
+  // Una fecha sin hora (YYYY-MM-DD) es una fecha de calendario: JS la interpreta como medianoche UTC,
+  // así que se formatea en UTC para no retroceder un día al mostrarla en hora de Lima (UTC−5).
+  const timeZone = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? 'UTC' : TZ;
+  return new Intl.DateTimeFormat('es-PE', { timeZone, ...opts }).format(new Date(iso)).replace(/[  ]/g, ' ');
 }
 
 export function formatFechaHora(iso: string): string {

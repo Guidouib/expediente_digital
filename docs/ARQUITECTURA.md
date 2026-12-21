@@ -110,49 +110,63 @@ Escala de 1 (peor) a 5 (mejor). Pesos definidos según los drivers de arriba.
 | CQRS | `application/commands/*`, `application/queries/*` | Escritura por agregado; lectura con proyecciones planas. |
 | Strategy + Composite | `infrastructure/persistence/search/*` | Cada filtro es una estrategia. Añadir uno nuevo no modifica las existentes (Open/Closed). |
 | Transactional Outbox | `OutboxEvent` + `insertar()` | Eventos fiables para integraciones futuras. |
+| Puerto + adaptador de almacenamiento | `application/ports/document-storage.port.ts` ↔ `infrastructure/storage/local-disk.storage.ts` | Binarios de anexos fuera de Postgres; disco local en desarrollo, S3/MinIO en producción. Protege contra *path traversal*. |
+| Read model analítico | `PrismaExpedienteQueryRepository.reporte()` | Reportes por periodo con `groupBy` y SQL agregado, sin hidratar agregados. |
 | Exception mapping | `shared/http/domain-exception.filter.ts` | Errores de dominio → 404/409/422 sin acoplar el dominio a HTTP. |
 
 ---
 
 ## FASE 2: Sistema de diseño UI/UX
 
+La guía completa, con tokens y clases exactas, está en [`DISENO.md`](DISENO.md). Las recetas de
+clases viven en `apps/web/src/lib/ui.ts` y los tokens en `apps/web/src/app/globals.css`.
+
 ### Principios
 
-1. **Confianza institucional antes que ornamento.** Azul profundo, tipografía sobria y jerarquía clara. El glassmorphism es sutil: solo en superficies flotantes (cabecera, paneles laterales, tarjetas sobre el fondo degradado) y nunca sobre texto denso.
-2. **El código del expediente es el protagonista.** Siempre en monoespaciada, copiable con un clic y legible en móvil.
-3. **El estado se entiende de un vistazo.** Cada estado combina color, punto indicador y texto, de modo que no depende solo del color (WCAG 1.4.1).
-4. **Carga percibida mínima.** Skeletons con la forma exacta del contenido, transiciones de 150 a 300 ms y `prefers-reduced-motion` respetado.
+1. **Confianza institucional antes que ornamento.** Primario verde esmeralda institucional (escala
+   `sello`), neutros `slate`, tarjetas blancas con borde fino. Los degradados se reservan para los
+   banners de página y la cabecera del expediente.
+2. **El código del expediente es el protagonista.** Siempre en monoespaciada, copiable con un clic,
+   con una "anatomía" que explica cada segmento.
+3. **El estado se entiende de un vistazo.** Cada estado combina color, icono y texto, de modo que no
+   depende solo del color (WCAG 1.4.1).
+4. **La IA se distingue del contenido oficial.** JusticiaBot usa violeta/índigo y siempre se rotula
+   como asistente; la interoperabilidad simulada se rotula como **datos simulados**.
+5. **Carga percibida mínima.** Skeletons con la forma del contenido, transiciones cortas y
+   `prefers-reduced-motion` respetado.
 
 ### Tokens
 
 | Token | Valor | Uso |
 |---|---|---|
-| `brand-900` | `#0b2a5b` | Cabecera, títulos fuertes |
-| `brand-700` | `#163f8c` | Acciones primarias |
-| `brand-500` | `#2563eb` | Foco, enlaces, progreso |
-| `slate-50…900` | Tailwind | Superficies, texto, bordes |
-| Estado **En Trámite** | `sky-50` / `sky-700` | Proceso activo |
-| Estado **Concluido** | `emerald-50` / `emerald-700` | Sentencia firme o archivo definitivo |
-| Estado **Observado** | `amber-50` / `amber-800` | Requiere subsanación |
-| Estado **Archivado** | `slate-100` / `slate-600` | Sin actividad |
-| Glass | `bg-white/70 backdrop-blur-xl ring-1 ring-slate-900/5` | Superficies flotantes |
-| Radio | `rounded-2xl` tarjetas, `rounded-xl` controles | |
-| Tipografía | Inter (UI) · JetBrains Mono (códigos) | |
+| `sello-700` | `#047857` | Acciones primarias |
+| `sello-950` | `#062c26` | Sidebar, inicio de los degradados de banner |
+| `slate-50…900` | Tailwind | Superficies, texto, bordes (fondo de app `slate-100`) |
+| Estado **En trámite** | `emerald-100` / `emerald-900` | Proceso activo |
+| Estado **Observado** | `amber-100` / `amber-900` | Requiere subsanación |
+| Estado **Concluido** | `blue-100` / `blue-900` | Resuelto en sentencia |
+| Estado **Archivado** | `red-100` / `red-900` | Cerrado sin trámite |
+| IA | `violet-600`, `indigo-*` | Solo JusticiaBot y acciones «Resumir» |
+| Radio | `rounded-xl` tarjetas, `rounded-lg` controles | |
+| Tipografía | IBM Plex Sans Condensed (títulos) · Public Sans (texto) · IBM Plex Mono (códigos) | |
 
 ### Componentes clave
 
 | Componente | Archivo | Comportamiento |
 |---|---|---|
-| Buscador avanzado | `components/dashboard/advanced-search.tsx` | Campo inteligente que detecta si escribes un código o texto libre. Panel de filtros animado (DNI/RUC validado en vivo, año, especialidad, estado), chips de filtros activos, atajo `/`, sincronizado con la URL (búsquedas compartibles). |
-| Resultados | `results-list.tsx`, `results-skeleton.tsx` | Tarjetas con stagger, mini-barra de etapa procesal, estados vacío y error con reintento, paginación. |
-| Vista del expediente | `components/expediente/expediente-view.tsx` | Cabecera con código copiable, 4 tarjetas resumen y pestañas con indicador animado (`layoutId`). |
-| Timeline interactiva | `components/expediente/timeline.tsx` | Stepper de etapas con progreso animado, filtros por tipo, orden, solo hitos, búsqueda interna, agrupación por mes, items expandibles y marcador de actuaciones programadas. |
-| Interoperabilidad | `components/expediente/interop-panel.tsx` | Ficha de identidad (DNI/RUC) y ficha de sede judicial con pasos de conexión simulados. Siempre rotulado como **datos simulados**. |
-| JusticiaBot | `components/expediente/justicia-bot.tsx` | Drawer lateral colapsable y vista embebida en pestaña que comparten la conversación. Prompts rápidos, adjuntar documento y respuesta en streaming. |
+| Buscador avanzado | `components/dashboard/advanced-search.tsx` | Campo inteligente que detecta si escribes un código o texto libre. Panel de filtros animado (DNI/RUC validado en vivo, año, especialidad, estado, juzgado), chips de filtros activos, atajo `/`, sincronizado con la URL (búsquedas compartibles). |
+| Resultados | `results-list.tsx`, `results-skeleton.tsx` | Tabla/grilla con orden, mini-barra de etapa procesal, menú de acciones, estados vacío y error con reintento, paginación numerada. |
+| Vista del expediente | `components/expediente/expediente-view.tsx` | Cabecera con código copiable, ficha técnica, etapa procesal, 4 indicadores y pestañas con indicador animado (`layoutId`). |
+| Timeline interactiva | `components/expediente/timeline.tsx` | Filtros por tipo, orden, solo hitos, búsqueda interna, agrupación por mes, items expandibles y marcador de actuaciones programadas. |
+| Visor de documentos | `components/expediente/documento-visor.tsx` | Modal con el PDF del anexo, descarga, apertura en otra pestaña y «Resumir». |
+| Interoperabilidad | `components/expediente/interop-panel.tsx` | Ficha de identidad (DNI/RUC) y ficha de sede judicial con pasos de conexión simulados. |
+| JusticiaBot | `components/expediente/justicia-bot.tsx` | Drawer lateral y vista embebida en pestaña que comparten la conversación. Prompts rápidos, adjuntar documento y respuesta en streaming. |
+| Paleta de comandos | `components/layout/command-palette.tsx` | `Ctrl/⌘ K`: salto a un expediente por número, materia o parte, con navegación por teclado. |
+| Módulos | `components/modulos/*` | Mis expedientes, Reportes (exportación CSV/PDF) y Configuración (tema claro/oscuro/sistema). |
 
 ### Accesibilidad
 
-- Contraste AA en todos los pares texto/fondo, incluidos los badges.
-- Pestañas con `role="tablist"`, items de la timeline con `aria-expanded`, drawer con `aria-modal` y cierre con `Esc`.
-- Anillos de foco visibles (`focus-visible:ring-2 ring-brand-500`).
+- Contraste AA en los pares texto/fondo, incluidos los badges.
+- Pestañas con `role="tablist"`, items de la timeline con `aria-expanded`, visor y drawer de JusticiaBot como diálogos (`role="dialog"`) con cierre con `Esc`.
+- Anillos de foco visibles (`:focus-visible` con `outline-sello-600`).
 - `MotionConfig reducedMotion="user"` a nivel global.
